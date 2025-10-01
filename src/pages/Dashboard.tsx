@@ -9,20 +9,20 @@ import * as echarts from 'echarts';
 import ReactECharts from 'echarts-for-react';
 import React, { useEffect, useState } from 'react';
 import { useSystemStore } from '../store';
-import type { GeoLocation, ModelStatus } from '../types';
-import { calculateAttackStats, formatDate, generateMockData, getSeverityColor } from '../utils';
+import { formatDate, getSeverityColor } from '../utils';
 
 const Dashboard: React.FC = () => {
   const {
     metrics,
     events,
-    setEvents,
     attackStats,
-    setAttackStats,
     models,
-    setModels,
     geoData,
-    setGeoData,
+    loadSystemMetrics,
+    loadAttackStats,
+    loadGeoData,
+    loadSecurityEvents,
+    loadModels,
   } = useSystemStore();
 
   const [loading, setLoading] = useState(true);
@@ -46,58 +46,28 @@ const Dashboard: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    // 初始化模拟数据
+    // 初始化数据
     const initData = async () => {
       setLoading(true);
       
-      // 生成安全事件数据
-      const mockEvents = generateMockData();
-      setEvents(mockEvents);
-      setAttackStats(calculateAttackStats(mockEvents));
-
-      // 生成模型状态数据
-      const mockModels: ModelStatus[] = [
-        {
-          id: 'cnn-1',
-          name: 'CNN卷积网络',
-          type: 'CNN',
-          status: 'online',
-          accuracy: 96.5,
-          lastUpdate: new Date(),
-        },
-        {
-          id: 'lstm-1',
-          name: 'LSTM时序模型',
-          type: 'LSTM',
-          status: 'online',
-          accuracy: 94.2,
-          lastUpdate: new Date(),
-        },
-        {
-          id: 'transformer-1',
-          name: 'CNN-Transformer混合',
-          type: 'CNN-Transformer',
-          status: 'warning',
-          accuracy: 98.1,
-          lastUpdate: new Date(),
-        },
-      ];
-      setModels(mockModels);
-
-      // 生成地理位置数据
-      const mockGeoData: GeoLocation[] = [
-        { country: '中国', city: '北京', lat: 39.9042, lng: 116.4074, ip: '203.195.147.89', attackCount: 45 },
-        { country: '美国', city: '纽约', lat: 40.7128, lng: -74.0060, ip: '185.220.101.23', attackCount: 32 },
-        { country: '俄罗斯', city: '莫斯科', lat: 55.7558, lng: 37.6173, ip: '45.148.10.78', attackCount: 28 },
-        { country: '德国', city: '柏林', lat: 52.5200, lng: 13.4050, ip: '91.219.237.229', attackCount: 15 },
-      ];
-      setGeoData(mockGeoData);
+      try {
+        // 并行加载所有数据
+        await Promise.all([
+          loadSystemMetrics(),
+          loadAttackStats(),
+          loadGeoData(),
+          loadSecurityEvents({ pageSize: 10 }), // 仪表板只显示前10条
+          loadModels(),
+        ]);
+      } catch (error) {
+        console.error('Failed to load dashboard data:', error);
+      }
 
       setLoading(false);
     };
 
     initData();
-  }, [setEvents, setAttackStats, setModels, setGeoData]);
+  }, [loadSystemMetrics, loadAttackStats, loadGeoData, loadSecurityEvents, loadModels]);
 
   // 实时吞吐量图表配置
   const throughputOption = {

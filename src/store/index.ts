@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { dataService } from '../services/data';
 import type {
     AttackPathEdge,
     AttackPathNode,
@@ -58,6 +59,16 @@ interface SystemStore {
   // 选中的事件
   selectedEvent: SecurityEvent | null;
   setSelectedEvent: (event: SecurityEvent | null) => void;
+
+  // 异步数据加载方法
+  loadSystemMetrics: () => Promise<void>;
+  loadAttackStats: () => Promise<void>;
+  loadGeoData: () => Promise<void>;
+  loadSecurityEvents: (params?: any) => Promise<void>;
+  loadModels: () => Promise<void>;
+  loadTrafficData: () => Promise<void>;
+  loadHoneypots: () => Promise<void>;
+  loadStrategies: () => Promise<void>;
 }
 
 export const useSystemStore = create<SystemStore>((set) => ({
@@ -118,4 +129,77 @@ export const useSystemStore = create<SystemStore>((set) => ({
 
   selectedEvent: null,
   setSelectedEvent: (selectedEvent) => set({ selectedEvent }),
+
+  // 异步数据加载方法
+  loadSystemMetrics: async () => {
+    try {
+      const metrics = await dataService.getSystemMetrics();
+      set({ metrics });
+    } catch (error) {
+      console.error('Failed to load system metrics:', error);
+    }
+  },
+
+  loadAttackStats: async () => {
+    try {
+      const attackStats = await dataService.getAttackStats();
+      set({ attackStats });
+    } catch (error) {
+      console.error('Failed to load attack stats:', error);
+    }
+  },
+
+  loadGeoData: async () => {
+    try {
+      const geoData = await dataService.getGeoLocations();
+      set({ geoData });
+    } catch (error) {
+      console.error('Failed to load geo data:', error);
+    }
+  },
+
+  loadSecurityEvents: async (params = {}) => {
+    try {
+      const result = await dataService.getSecurityEvents(params);
+      set({ events: result.events });
+    } catch (error) {
+      console.error('Failed to load security events:', error);
+    }
+  },
+
+  loadModels: async () => {
+    try {
+      const models = await dataService.getModels();
+      set({ models });
+    } catch (error) {
+      console.error('Failed to load models:', error);
+    }
+  },
+
+  loadTrafficData: async () => {
+    try {
+      const trafficData = await dataService.getRealtimeTraffic();
+      set({ trafficData });
+    } catch (error) {
+      console.error('Failed to load traffic data:', error);
+    }
+  },
+
+  loadHoneypots: async () => {
+    try {
+      const honeypots = await dataService.getHoneypots();
+      set({ honeypots });
+    } catch (error) {
+      console.error('Failed to load honeypots:', error);
+    }
+  },
+
+  loadStrategies: async () => {
+    try {
+      const strategies = await dataService.getStrategies();
+      set({ strategies });
+    } catch (error) {
+      console.error('Failed to load strategies:', error);
+    }
+  },
 }));

@@ -13,6 +13,7 @@ import type { MenuProps } from 'antd';
 import { Avatar, Badge, Dropdown, Layout, Menu, Space } from 'antd';
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { ConfigButton } from './ConfigModal';
 
 const { Header, Sider, Content } = Layout;
 
@@ -128,6 +129,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
             智能网络安全态势感知平台
           </div>
           <Space size="large">
+            <ConfigButton />
             <Badge count={5} size="small">
               <BellOutlined style={{ fontSize: 18, color: '#666' }} />
             </Badge>
