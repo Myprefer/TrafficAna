@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { Modal, Form, Radio, Input, Switch, InputNumber, Button, message, Space } from 'antd';
 import { SettingOutlined } from '@ant-design/icons';
-import { config, saveConfig, onConfigChange, type AppConfig } from '../config';
+import { Button, Form, Input, InputNumber, message, Modal, Radio, Space, Switch } from 'antd';
+import React, { useEffect, useState } from 'react';
+import { config, onConfigChange, saveConfig, type AppConfig } from '../config';
 
 interface ConfigModalProps {
   open: boolean;

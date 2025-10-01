@@ -1,12 +1,12 @@
-import type { 
-  AttackStats, 
-  SecurityEvent, 
-  TrafficData, 
-  SystemMetrics, 
-  GeoLocation, 
-  ModelStatus, 
-  HoneypotData, 
-  MitigationStrategy 
+import type {
+    AttackStats,
+    GeoLocation,
+    HoneypotData,
+    MitigationStrategy,
+    ModelStatus,
+    SecurityEvent,
+    SystemMetrics,
+    TrafficData
 } from '../types';
 
 // 生成安全事件数据

@@ -1,8 +1,8 @@
 import {
-    ExclamationCircleOutlined,
-    RocketOutlined,
-    SafetyCertificateOutlined,
-    TrophyOutlined,
+  ExclamationCircleOutlined,
+  RocketOutlined,
+  SafetyCertificateOutlined,
+  TrophyOutlined,
 } from '@ant-design/icons';
 import { Card, Col, Progress, Row, Space, Spin, Statistic, Table, Tag } from 'antd';
 import * as echarts from 'echarts';
