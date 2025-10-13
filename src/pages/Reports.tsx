@@ -285,115 +285,129 @@ const Reports: React.FC = () => {
 
       {/* 报告概览 */}
       <Row gutter={[24, 24]}>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="总事件数"
-              value={reportData.totalEvents}
-              prefix={<BarChartOutlined style={{ color: '#1890ff' }} />}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="已处置事件"
-              value={reportData.resolvedEvents}
-              suffix={`/ ${reportData.totalEvents}`}
-              prefix={<AuditOutlined style={{ color: '#52c41a' }} />}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="平均响应时间"
-              value={reportData.systemEffectiveness.responseTime}
-              suffix="分钟"
-              precision={1}
-              prefix={<CalendarOutlined style={{ color: '#faad14' }} />}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="检测率"
-              value={reportData.systemEffectiveness.detectionRate}
-              suffix="%"
-              precision={1}
-              valueStyle={{ color: '#3f8600' }}
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      {/* 图表分析 */}
-      <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
-        <Col span={12}>
-          <Card title="攻击趋势分析" size="small">
-            <ReactECharts option={trendOption} style={{ height: '300px' }} />
-          </Card>
-        </Col>
-        <Col span={12}>
-          <Card title="系统效能分析" size="small">
-            <ReactECharts option={effectivenessOption} style={{ height: '300px' }} />
+        <Col span={24}>
+          <Card title="报告概览统计" size="small">
+            <Row gutter={[16, 16]}>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="总事件数"
+                    value={reportData.totalEvents}
+                    prefix={<BarChartOutlined style={{ color: '#1890ff' }} />}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="已处置事件"
+                    value={reportData.resolvedEvents}
+                    suffix={`/ ${reportData.totalEvents}`}
+                    prefix={<AuditOutlined style={{ color: '#52c41a' }} />}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="平均响应时间"
+                    value={reportData.systemEffectiveness.responseTime}
+                    suffix="分钟"
+                    precision={1}
+                    prefix={<CalendarOutlined style={{ color: '#faad14' }} />}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="检测率"
+                    value={reportData.systemEffectiveness.detectionRate}
+                    suffix="%"
+                    precision={1}
+                    valueStyle={{ color: '#3f8600' }}
+                  />
+                </Card>
+              </Col>
+            </Row>
           </Card>
         </Col>
       </Row>
 
-      {/* 详细分析 */}
+      {/* 综合分析 */}
       <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
-        <Col span={12}>
-          <Card title="攻击类型统计" size="small">
-            <Timeline>
-              {reportData.topAttackTypes.map((item, index) => (
-                <Timeline.Item
-                  key={item.type}
-                  color={index === 0 ? 'red' : index === 1 ? 'orange' : 'blue'}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ fontWeight: 'bold' }}>{item.type}</span>
-                    <span>{item.count} 次</span>
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#666' }}>
-                    占总攻击事件的 {((item.count / reportData.totalEvents) * 100).toFixed(1)}%
-                  </div>
-                </Timeline.Item>
-              ))}
-            </Timeline>
+        <Col span={24}>
+          <Card title="攻击趋势与系统效能分析" size="small">
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>攻击趋势分析</div>
+                <ReactECharts option={trendOption} style={{ height: '300px' }} />
+              </Col>
+              <Col span={12}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>系统效能分析</div>
+                <ReactECharts option={effectivenessOption} style={{ height: '300px' }} />
+              </Col>
+            </Row>
           </Card>
         </Col>
-        <Col span={12}>
-          <Card title="系统性能摘要" size="small">
-            <div style={{ padding: '16px 0' }}>
-              <Row gutter={[16, 16]}>
-                <Col span={12}>
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#1890ff' }}>
-                      {reportData.systemEffectiveness.detectionRate}%
-                    </div>
-                    <div style={{ color: '#666' }}>检测率</div>
-                  </div>
-                </Col>
-                <Col span={12}>
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#52c41a' }}>
-                      {reportData.systemEffectiveness.mitigationSuccess}%
-                    </div>
-                    <div style={{ color: '#666' }}>缓解成功率</div>
-                  </div>
-                </Col>
-                <Col span={24}>
-                  <div style={{ textAlign: 'center', marginTop: 16 }}>
-                    <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#faad14' }}>
-                      {reportData.systemEffectiveness.responseTime} 分钟
-                    </div>
-                    <div style={{ color: '#666' }}>平均响应时间</div>
-                  </div>
-                </Col>
-              </Row>
-            </div>
+      </Row>
+
+      {/* 详细统计 */}
+      <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
+        <Col span={24}>
+          <Card title="攻击类型统计与系统性能" size="small">
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>攻击类型统计</div>
+                <Timeline>
+                  {reportData.topAttackTypes.map((item, index) => (
+                    <Timeline.Item
+                      key={item.type}
+                      color={index === 0 ? 'red' : index === 1 ? 'orange' : 'blue'}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span style={{ fontWeight: 'bold' }}>{item.type}</span>
+                        <span>{item.count} 次</span>
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#666' }}>
+                        占总攻击事件的 {((item.count / reportData.totalEvents) * 100).toFixed(1)}%
+                      </div>
+                    </Timeline.Item>
+                  ))}
+                </Timeline>
+              </Col>
+              <Col span={12}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>系统性能摘要</div>
+                <div style={{ padding: '16px 0' }}>
+                  <Row gutter={[16, 16]}>
+                    <Col span={12}>
+                      <div style={{ textAlign: 'center' }}>
+                        <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#1890ff' }}>
+                          {reportData.systemEffectiveness.detectionRate}%
+                        </div>
+                        <div style={{ color: '#666' }}>检测率</div>
+                      </div>
+                    </Col>
+                    <Col span={12}>
+                      <div style={{ textAlign: 'center' }}>
+                        <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#52c41a' }}>
+                          {reportData.systemEffectiveness.mitigationSuccess}%
+                        </div>
+                        <div style={{ color: '#666' }}>缓解成功率</div>
+                      </div>
+                    </Col>
+                    <Col span={24}>
+                      <div style={{ textAlign: 'center', marginTop: 16 }}>
+                        <div style={{ fontSize: '20px', fontWeight: 'bold', color: '#faad14' }}>
+                          {reportData.systemEffectiveness.responseTime} 分钟
+                        </div>
+                        <div style={{ color: '#666' }}>平均响应时间</div>
+                      </div>
+                    </Col>
+                  </Row>
+                </div>
+              </Col>
+            </Row>
           </Card>
         </Col>
       </Row>

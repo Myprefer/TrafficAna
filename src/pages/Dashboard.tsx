@@ -1,8 +1,8 @@
 import {
-    ExclamationCircleOutlined,
-    RocketOutlined,
-    SafetyCertificateOutlined,
-    TrophyOutlined,
+  ExclamationCircleOutlined,
+  RocketOutlined,
+  SafetyCertificateOutlined,
+  TrophyOutlined,
 } from '@ant-design/icons';
 import { Card, Col, Progress, Row, Space, Spin, Statistic, Table, Tag } from 'antd';
 import * as echarts from 'echarts';
@@ -269,152 +269,167 @@ const Dashboard: React.FC = () => {
 
   return (
     <div>
+      {/* 关键性能指标 */}
       <Row gutter={[24, 24]}>
-        {/* 关键性能指标 */}
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="实时吞吐量"
-              value={metrics.throughput}
-              precision={2}
-              suffix="Mfps"
-              prefix={<RocketOutlined style={{ color: '#1890ff' }} />}
-              valueStyle={{ color: '#1890ff' }}
-            />
-            <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
-              带宽: {metrics.bandwidth} Gbps
-            </div>
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="CPU引擎负载"
-              value={metrics.cpuUsage}
-              suffix="%"
-              prefix={<TrophyOutlined style={{ color: '#722ed1' }} />}
-              valueStyle={{ color: metrics.cpuUsage > 2000 ? '#ff4d4f' : '#722ed1' }}
-            />
-            <Progress 
-              percent={Math.min(metrics.engineLoad, 100)} 
-              size="small" 
-              status={metrics.engineLoad > 90 ? 'exception' : 'normal'}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="合法流量通过率"
-              value={metrics.legalTrafficRate}
-              precision={1}
-              suffix="%"
-              prefix={<SafetyCertificateOutlined style={{ color: '#52c41a' }} />}
-              valueStyle={{ color: '#52c41a' }}
-            />
-            <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
-              目标值: 92%
-            </div>
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="误报率"
-              value={metrics.falsePositiveRate}
-              precision={2}
-              suffix="%"
-              prefix={<ExclamationCircleOutlined style={{ color: '#faad14' }} />}
-              valueStyle={{ color: '#faad14' }}
-            />
-            <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
-              漏报率: {metrics.falseNegativeRate}%
-            </div>
-          </Card>
-        </Col>
-      </Row>
-
-      <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
-        {/* 告警统计 */}
-        <Col span={6}>
-          <Card title="安全告警统计" size="small">
-            <Space direction="vertical" style={{ width: '100%' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>总计:</span>
-                <span style={{ fontWeight: 'bold', fontSize: 16 }}>{attackStats.total}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>严重:</span>
-                <span style={{ color: '#ff4d4f', fontWeight: 'bold' }}>{attackStats.critical}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>高:</span>
-                <span style={{ color: '#ff7a45', fontWeight: 'bold' }}>{attackStats.high}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>中:</span>
-                <span style={{ color: '#ffa940', fontWeight: 'bold' }}>{attackStats.medium}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>低:</span>
-                <span style={{ color: '#52c41a', fontWeight: 'bold' }}>{attackStats.low}</span>
-              </div>
-            </Space>
-          </Card>
-        </Col>
-
-        {/* 实时吞吐量图表 */}
-        <Col span={9}>
-          <Card title="24小时吞吐量趋势" size="small">
-            <ReactECharts option={throughputOption} style={{ height: '250px' }} />
-          </Card>
-        </Col>
-
-        {/* 攻击类型分布 */}
-        <Col span={9}>
-          <Card title="攻击类型分布" size="small">
-            <ReactECharts option={attackTypeOption} style={{ height: '250px' }} />
-          </Card>
-        </Col>
-      </Row>
-
-      <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
-        {/* 模型状态 */}
-        <Col span={8}>
-          <Card title="神经网络模型状态" size="small">
-            <Space direction="vertical" style={{ width: '100%' }}>
-              {models.map((model) => (
-                <div key={model.id} style={{ 
-                  display: 'flex', 
-                  justifyContent: 'space-between', 
-                  padding: '8px 0',
-                  borderBottom: '1px solid #f0f0f0'
-                }}>
-                  <div>
-                    <div style={{ fontWeight: 'bold' }}>{model.name}</div>
-                    <div style={{ fontSize: 12, color: '#666' }}>
-                      准确率: {model.accuracy}%
-                    </div>
+        <Col span={24}>
+          <Card title="系统关键性能指标" size="small">
+            <Row gutter={[16, 16]}>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="实时吞吐量"
+                    value={metrics.throughput}
+                    precision={2}
+                    suffix="Mfps"
+                    prefix={<RocketOutlined style={{ color: '#1890ff' }} />}
+                    valueStyle={{ color: '#1890ff' }}
+                  />
+                  <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+                    带宽: {metrics.bandwidth} Gbps
                   </div>
-                  <Tag color={model.status === 'online' ? 'green' : model.status === 'warning' ? 'orange' : 'red'}>
-                    {model.status === 'online' ? '在线' : model.status === 'warning' ? '警告' : '离线'}
-                  </Tag>
-                </div>
-              ))}
-            </Space>
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="CPU引擎负载"
+                    value={metrics.cpuUsage}
+                    suffix="%"
+                    prefix={<TrophyOutlined style={{ color: '#722ed1' }} />}
+                    valueStyle={{ color: metrics.cpuUsage > 2000 ? '#ff4d4f' : '#722ed1' }}
+                  />
+                  <Progress 
+                    percent={Math.min(metrics.engineLoad, 100)} 
+                    size="small" 
+                    status={metrics.engineLoad > 90 ? 'exception' : 'normal'}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="合法流量通过率"
+                    value={metrics.legalTrafficRate}
+                    precision={1}
+                    suffix="%"
+                    prefix={<SafetyCertificateOutlined style={{ color: '#52c41a' }} />}
+                    valueStyle={{ color: '#52c41a' }}
+                  />
+                  <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+                    目标值: 92%
+                  </div>
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="误报率"
+                    value={metrics.falsePositiveRate}
+                    precision={2}
+                    suffix="%"
+                    prefix={<ExclamationCircleOutlined style={{ color: '#faad14' }} />}
+                    valueStyle={{ color: '#faad14' }}
+                  />
+                  <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+                    漏报率: {metrics.falseNegativeRate}%
+                  </div>
+                </Card>
+              </Col>
+            </Row>
           </Card>
         </Col>
+      </Row>
 
-        {/* 地理分布图 */}
-        <Col span={16}>
-          <Card title="攻击来源地理分布" size="small">
-            {mapLoaded ? (
-              <ReactECharts option={geoOption} style={{ height: '300px' }} />
-            ) : (
-              <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Spin tip="加载地图数据中..." />
-              </div>
-            )}
+      {/* 实时监控和威胁分析 */}
+      <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
+        <Col span={24}>
+          <Card title="实时监控与威胁分析" size="small">
+            <Row gutter={[16, 16]}>
+              {/* 告警统计 */}
+              <Col span={6}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>安全告警统计</div>
+                <Space direction="vertical" style={{ width: '100%' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>总计:</span>
+                    <span style={{ fontWeight: 'bold', fontSize: 16 }}>{attackStats.total}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>严重:</span>
+                    <span style={{ color: '#ff4d4f', fontWeight: 'bold' }}>{attackStats.critical}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>高:</span>
+                    <span style={{ color: '#ff7a45', fontWeight: 'bold' }}>{attackStats.high}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>中:</span>
+                    <span style={{ color: '#ffa940', fontWeight: 'bold' }}>{attackStats.medium}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>低:</span>
+                    <span style={{ color: '#52c41a', fontWeight: 'bold' }}>{attackStats.low}</span>
+                  </div>
+                </Space>
+              </Col>
+
+              {/* 实时吞吐量图表 */}
+              <Col span={9}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>24小时吞吐量趋势</div>
+                <ReactECharts option={throughputOption} style={{ height: '250px' }} />
+              </Col>
+
+              {/* 攻击类型分布 */}
+              <Col span={9}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>攻击类型分布</div>
+                <ReactECharts option={attackTypeOption} style={{ height: '250px' }} />
+              </Col>
+            </Row>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* 模型状态和地理分布 */}
+      <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
+        <Col span={24}>
+          <Card title="模型状态与攻击来源分析" size="small">
+            <Row gutter={[16, 16]}>
+              {/* 模型状态 */}
+              <Col span={8}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>神经网络模型状态</div>
+                <Space direction="vertical" style={{ width: '100%' }}>
+                  {models.map((model) => (
+                    <div key={model.id} style={{ 
+                      display: 'flex', 
+                      justifyContent: 'space-between', 
+                      padding: '8px 0',
+                      borderBottom: '1px solid #f0f0f0'
+                    }}>
+                      <div>
+                        <div style={{ fontWeight: 'bold' }}>{model.name}</div>
+                        <div style={{ fontSize: 12, color: '#666' }}>
+                          准确率: {model.accuracy}%
+                        </div>
+                      </div>
+                      <Tag color={model.status === 'online' ? 'green' : model.status === 'warning' ? 'orange' : 'red'}>
+                        {model.status === 'online' ? '在线' : model.status === 'warning' ? '警告' : '离线'}
+                      </Tag>
+                    </div>
+                  ))}
+                </Space>
+              </Col>
+
+              {/* 地理分布图 */}
+              <Col span={16}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>攻击来源地理分布</div>
+                {mapLoaded ? (
+                  <ReactECharts option={geoOption} style={{ height: '300px' }} />
+                ) : (
+                  <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Spin tip="加载地图数据中..." />
+                  </div>
+                )}
+              </Col>
+            </Row>
           </Card>
         </Col>
       </Row>

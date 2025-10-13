@@ -1,12 +1,22 @@
 import {
-    EyeOutlined,
-    NodeIndexOutlined,
-    PlayCircleOutlined,
-    SecurityScanOutlined,
-    ShareAltOutlined,
+  EyeOutlined,
+  PlayCircleOutlined,
+  SecurityScanOutlined,
+  ShareAltOutlined,
 } from '@ant-design/icons';
 import { Button, Card, Col, Descriptions, Modal, Row, Space, Statistic, Table, Tag, Timeline } from 'antd';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import ReactFlow, {
+  Background,
+  Controls,
+  type Edge,
+  MarkerType,
+  type Node,
+  Position,
+  useEdgesState,
+  useNodesState,
+} from 'reactflow';
+import 'reactflow/dist/style.css';
 import { useSystemStore } from '../store';
 import type { AttackPathEdge, AttackPathNode, HoneypotData } from '../types';
 import { formatDate, formatNumber } from '../utils';
@@ -16,7 +26,150 @@ const AttackTraceback: React.FC = () => {
   const [selectedNode, setSelectedNode] = useState<AttackPathNode | null>(null);
   const [tracebackProgress, setTracebackProgress] = useState(0);
   const [isTracing, setIsTracing] = useState(false);
-  const graphRef = useRef<HTMLDivElement>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playStep, setPlayStep] = useState(0);
+  const [discoveredNodes, setDiscoveredNodes] = useState<Set<string>>(new Set());
+  const [discoveredEdges, setDiscoveredEdges] = useState<Set<string>>(new Set());
+
+  // React Flow 状态
+  const [nodes, setNodes, onNodesChange] = useNodesState([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+
+  // 转换攻击路径数据为 React Flow 格式
+  const convertToFlowData = useCallback(() => {
+    const flowNodes: Node[] = attackPath.nodes.map((node, index) => {
+      // 根据节点类型设置不同的颜色
+      const getNodeStyle = (type: string) => {
+        const styleMap = {
+          attacker: { bg: '#ff4d4f', border: '#cf1322' },
+          victim: { bg: '#ff7a45', border: '#d4380d' },
+          reflector: { bg: '#1890ff', border: '#096dd9' },
+          honeypot: { bg: '#52c41a', border: '#389e0d' },
+        };
+        return styleMap[type as keyof typeof styleMap] || { bg: '#d9d9d9', border: '#8c8c8c' };
+      };
+
+      const style = getNodeStyle(node.type);
+      
+      // 计算节点位置 - 创建层次布局
+      let x = 400;
+      let y = 200;
+      
+      if (node.type === 'attacker') {
+        x = 100;
+        y = 200;
+      } else if (node.type === 'reflector') {
+        y = index === 1 ? 100 : 300;
+        x = 300;
+      } else if (node.type === 'victim') {
+        x = 700;
+        y = 200;
+      } else if (node.type === 'honeypot') {
+        x = 500;
+        y = 350;
+      }
+
+      // 判断节点是否被发现（用于溯源动画）
+      const isDiscovered = discoveredNodes.has(node.id) || !isTracing;
+      const opacity = isDiscovered ? 1 : 0.3;
+
+      return {
+        id: node.id,
+        type: 'default',
+        position: { x, y },
+        data: { 
+          label: (
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontWeight: 'bold', fontSize: '14px' }}>{node.label}</div>
+              <div style={{ fontSize: '12px', marginTop: '4px' }}>{node.ip}</div>
+              {node.country && <div style={{ fontSize: '10px', marginTop: '2px' }}>{node.country}</div>}
+            </div>
+          ),
+        },
+        style: {
+          background: style.bg,
+          color: 'white',
+          border: `2px solid ${style.border}`,
+          borderRadius: '8px',
+          padding: '10px',
+          width: 160,
+          fontSize: '12px',
+          opacity,
+          transition: 'opacity 0.5s ease',
+        },
+        sourcePosition: Position.Right,
+        targetPosition: Position.Left,
+      };
+    });
+
+    const flowEdges: Edge[] = attackPath.edges.map((edge) => {
+      // 根据边的类型设置不同的样式
+      const getEdgeStyle = (type: string) => {
+        const styleMap = {
+          direct: { color: '#ff4d4f', label: '直接攻击' },
+          reflected: { color: '#1890ff', label: '反射攻击' },
+          compromised: { color: '#52c41a', label: '已入侵' },
+        };
+        return styleMap[type as keyof typeof styleMap] || { color: '#d9d9d9', label: '' };
+      };
+
+      const style = getEdgeStyle(edge.type);
+      const edgeId = `${edge.source}-${edge.target}`;
+      
+      // 判断边是否被发现（用于溯源动画）
+      const isDiscovered = discoveredEdges.has(edgeId) || !isTracing;
+      const shouldAnimate = isDiscovered && (isPlaying || isTracing);
+
+      return {
+        id: edgeId,
+        source: edge.source,
+        target: edge.target,
+        label: `${style.label}\n${edge.protocol}`,
+        type: 'smoothstep',
+        animated: shouldAnimate,
+        style: { 
+          stroke: style.color, 
+          strokeWidth: 2,
+          opacity: isDiscovered ? 1 : 0.2,
+          transition: 'opacity 0.5s ease',
+        },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: style.color,
+          width: 20,
+          height: 20,
+        },
+        labelStyle: {
+          fontSize: '11px',
+          fontWeight: 'bold',
+          fill: style.color,
+          opacity: isDiscovered ? 1 : 0.3,
+        },
+        labelBgStyle: {
+          fill: 'white',
+          fillOpacity: 0.9,
+        },
+      };
+    });
+
+    setNodes(flowNodes);
+    setEdges(flowEdges);
+  }, [attackPath.nodes, attackPath.edges, setNodes, setEdges, discoveredNodes, discoveredEdges, isTracing, isPlaying]);
+
+  // 当攻击路径数据变化时更新 Flow 图
+  useEffect(() => {
+    if (attackPath.nodes.length > 0) {
+      convertToFlowData();
+    }
+  }, [attackPath, convertToFlowData]);
+
+  // 处理节点点击事件
+  const onNodeClick = useCallback((_event: React.MouseEvent, node: Node) => {
+    const attackNode = attackPath.nodes.find(n => n.id === node.id);
+    if (attackNode) {
+      setSelectedNode(attackNode);
+    }
+  }, [attackPath.nodes]);
 
   useEffect(() => {
     // 初始化攻击路径数据
@@ -143,21 +296,79 @@ const AttackTraceback: React.FC = () => {
   const handleStartTraceback = () => {
     setIsTracing(true);
     setTracebackProgress(0);
+    setDiscoveredNodes(new Set());
+    setDiscoveredEdges(new Set());
 
+    // 定义溯源顺序：从受害者向攻击者反向追溯
+    const tracebackSequence = [
+      { nodes: ['victim_1'], edges: [] },
+      { nodes: ['victim_1', 'reflector_1'], edges: ['reflector_1-victim_1'] },
+      { nodes: ['victim_1', 'reflector_1', 'reflector_2'], edges: ['reflector_1-victim_1', 'reflector_2-victim_1'] },
+      { nodes: ['victim_1', 'reflector_1', 'reflector_2', 'attacker_1'], edges: ['reflector_1-victim_1', 'reflector_2-victim_1', 'attacker_1-reflector_1', 'attacker_1-reflector_2'] },
+      { nodes: ['victim_1', 'reflector_1', 'reflector_2', 'attacker_1', 'honeypot_1'], edges: ['reflector_1-victim_1', 'reflector_2-victim_1', 'attacker_1-reflector_1', 'attacker_1-reflector_2', 'attacker_1-honeypot_1'] },
+    ];
+
+    let step = 0;
     const interval = setInterval(() => {
-      setTracebackProgress(prev => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setIsTracing(false);
-          Modal.success({
-            title: '攻击溯源完成',
-            content: '攻击路径已成功重构，发现DRDoS攻击模式，已定位真实攻击源。',
-          });
-          return 100;
-        }
-        return prev + 10;
-      });
-    }, 500);
+      if (step < tracebackSequence.length) {
+        const currentStep = tracebackSequence[step];
+        setDiscoveredNodes(new Set(currentStep.nodes));
+        setDiscoveredEdges(new Set(currentStep.edges));
+        setTracebackProgress(((step + 1) / tracebackSequence.length) * 100);
+        step++;
+      } else {
+        clearInterval(interval);
+        setIsTracing(false);
+        Modal.success({
+          title: '攻击溯源完成',
+          content: '攻击路径已成功重构，发现DRDoS攻击模式，已定位真实攻击源。',
+        });
+      }
+    }, 800);
+  };
+
+  // 播放攻击过程
+  const handlePlayAttack = () => {
+    if (isPlaying) {
+      setIsPlaying(false);
+      setPlayStep(0);
+      setDiscoveredNodes(new Set());
+      setDiscoveredEdges(new Set());
+      return;
+    }
+
+    setIsPlaying(true);
+    setPlayStep(0);
+    setDiscoveredNodes(new Set());
+    setDiscoveredEdges(new Set());
+
+    // 定义攻击过程：从攻击者到受害者
+    const attackSequence = [
+      { nodes: ['attacker_1'], edges: [] },
+      { nodes: ['attacker_1', 'reflector_1', 'reflector_2'], edges: ['attacker_1-reflector_1', 'attacker_1-reflector_2'] },
+      { nodes: ['attacker_1', 'reflector_1', 'reflector_2', 'honeypot_1'], edges: ['attacker_1-reflector_1', 'attacker_1-reflector_2', 'attacker_1-honeypot_1'] },
+      { nodes: ['attacker_1', 'reflector_1', 'reflector_2', 'honeypot_1', 'victim_1'], edges: ['attacker_1-reflector_1', 'attacker_1-reflector_2', 'attacker_1-honeypot_1', 'reflector_1-victim_1', 'reflector_2-victim_1'] },
+    ];
+
+    let step = 0;
+    const interval = setInterval(() => {
+      if (step < attackSequence.length) {
+        const currentStep = attackSequence[step];
+        setDiscoveredNodes(new Set(currentStep.nodes));
+        setDiscoveredEdges(new Set(currentStep.edges));
+        setPlayStep(step + 1);
+        step++;
+      } else {
+        clearInterval(interval);
+        setTimeout(() => {
+          setIsPlaying(false);
+          setPlayStep(0);
+          // 播放结束后显示所有节点和边
+          setDiscoveredNodes(new Set(attackPath.nodes.map(n => n.id)));
+          setDiscoveredEdges(new Set(attackPath.edges.map(e => `${e.source}-${e.target}`)));
+        }, 1000);
+      }
+    }, 1000);
   };
 
   // 攻击路径表格列配置
@@ -271,110 +482,108 @@ const AttackTraceback: React.FC = () => {
       <Row gutter={[24, 24]}>
         <Col span={18}>
           <Card title="攻击路径重构视图" size="small">
-            <div style={{ textAlign: 'center', padding: '40px 0' }}>
-              <div
-                ref={graphRef}
-                style={{
-                  height: '400px',
-                  border: '2px dashed #d9d9d9',
-                  borderRadius: '8px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  background: '#fafafa',
-                }}
+            <div style={{ height: '500px', border: '1px solid #d9d9d9', borderRadius: '8px' }}>
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onNodeClick={onNodeClick}
+                fitView
+                attributionPosition="bottom-right"
               >
-                <NodeIndexOutlined style={{ fontSize: 48, color: '#1890ff', marginBottom: 16 }} />
-                <h3>攻击路径关系图</h3>
-                <p style={{ color: '#666', marginBottom: 24 }}>
-                  显示攻击者 → 反射节点 → 受害者的完整路径
-                </p>
-                <div style={{ 
-                  display: 'grid', 
-                  gridTemplateColumns: 'repeat(3, 1fr)', 
-                  gap: '20px',
-                  width: '100%',
-                  maxWidth: '600px',
-                }}>
-                  {attackPath.nodes.map((node) => (
-                    <div key={node.id} style={{
-                      padding: '12px',
-                      border: '1px solid #d9d9d9',
-                      borderRadius: '8px',
-                      background: 'white',
-                      textAlign: 'center',
-                      cursor: 'pointer',
-                    }} onClick={() => setSelectedNode(node)}>
-                      <div style={{ fontWeight: 'bold', color: '#1890ff' }}>{node.label}</div>
-                      <div style={{ fontSize: '12px', color: '#666' }}>{node.ip}</div>
-                      <div style={{ fontSize: '10px', color: '#999' }}>{node.country}</div>
-                    </div>
-                  ))}
-                </div>
-                {tracebackProgress > 0 && (
-                  <div style={{ marginTop: 20, width: '100%', maxWidth: '400px' }}>
-                    <div>溯源进度: {tracebackProgress}%</div>
-                    <div style={{ 
-                      width: '100%', 
-                      height: '8px', 
-                      background: '#f0f0f0', 
-                      borderRadius: '4px',
-                      marginTop: '8px',
-                    }}>
-                      <div style={{
-                        width: `${tracebackProgress}%`,
-                        height: '100%',
-                        background: '#1890ff',
-                        borderRadius: '4px',
-                        transition: 'width 0.3s ease',
-                      }} />
-                    </div>
-                  </div>
-                )}
-              </div>
-              <Space style={{ marginTop: 16 }}>
-                <Button
-                  type="primary"
-                  icon={<ShareAltOutlined />}
-                  onClick={handleStartTraceback}
-                  loading={isTracing}
-                  disabled={isTracing}
-                >
-                  {isTracing ? '溯源中...' : '启动攻击溯源'}
-                </Button>
-                <Button icon={<PlayCircleOutlined />}>
-                  播放攻击过程
-                </Button>
-              </Space>
+                <Background />
+                <Controls />
+              </ReactFlow>
             </div>
+            <Space style={{ marginTop: 16 }}>
+              <Button
+                type="primary"
+                icon={<ShareAltOutlined />}
+                onClick={handleStartTraceback}
+                loading={isTracing}
+                disabled={isTracing || isPlaying}
+              >
+                {isTracing ? '溯源中...' : '启动攻击溯源'}
+              </Button>
+              <Button 
+                icon={<PlayCircleOutlined />}
+                onClick={handlePlayAttack}
+                disabled={isTracing}
+                type={isPlaying ? 'default' : 'primary'}
+                danger={isPlaying}
+              >
+                {isPlaying ? '停止播放' : '播放攻击过程'}
+              </Button>
+            </Space>
+            {tracebackProgress > 0 && isTracing && (
+              <div style={{ marginTop: 16 }}>
+                <div>溯源进度: {Math.round(tracebackProgress)}%</div>
+                <div style={{ 
+                  width: '100%', 
+                  height: '8px', 
+                  background: '#f0f0f0', 
+                  borderRadius: '4px',
+                  marginTop: '8px',
+                }}>
+                  <div style={{
+                    width: `${tracebackProgress}%`,
+                    height: '100%',
+                    background: '#1890ff',
+                    borderRadius: '4px',
+                    transition: 'width 0.3s ease',
+                  }} />
+                </div>
+              </div>
+            )}
+            {isPlaying && (
+              <div style={{ marginTop: 16 }}>
+                <Tag color="processing">正在播放攻击过程动画 - 步骤 {playStep}/4</Tag>
+              </div>
+            )}
           </Card>
         </Col>
         <Col span={6}>
           <Card title="溯源证据" size="small">
             <Timeline>
-              <Timeline.Item color="blue">
-                <div style={{ fontWeight: 'bold' }}>动态概率包标记</div>
+              <Timeline.Item 
+                color={discoveredNodes.has('victim_1') ? 'blue' : 'gray'}
+              >
+                <div style={{ fontWeight: 'bold' }}>检测受害节点</div>
                 <div style={{ fontSize: '12px', color: '#666' }}>
-                  TTL域计算重构路径，算法复杂度降低30%
+                  识别受害者IP: 192.168.1.10
                 </div>
               </Timeline.Item>
-              <Timeline.Item color="green">
+              <Timeline.Item 
+                color={discoveredNodes.has('reflector_1') || discoveredNodes.has('reflector_2') ? 'cyan' : 'gray'}
+              >
+                <div style={{ fontWeight: 'bold' }}>发现反射节点</div>
+                <div style={{ fontSize: '12px', color: '#666' }}>
+                  追溯到反射放大服务器
+                </div>
+              </Timeline.Item>
+              <Timeline.Item 
+                color={discoveredNodes.has('attacker_1') ? 'orange' : 'gray'}
+              >
+                <div style={{ fontWeight: 'bold' }}>动态概率包标记</div>
+                <div style={{ fontSize: '12px', color: '#666' }}>
+                  TTL域计算重构路径，定位攻击源
+                </div>
+              </Timeline.Item>
+              <Timeline.Item 
+                color={discoveredNodes.has('honeypot_1') ? 'green' : 'gray'}
+              >
                 <div style={{ fontWeight: 'bold' }}>诱饵系统确认</div>
                 <div style={{ fontSize: '12px', color: '#666' }}>
                   高交互诱饵成功捕获，诱捕成功率99.2%
                 </div>
               </Timeline.Item>
-              <Timeline.Item color="orange">
-                <div style={{ fontWeight: 'bold' }}>反射放大检测</div>
+              <Timeline.Item 
+                color={discoveredNodes.size >= 5 ? 'red' : 'gray'}
+              >
+                <div style={{ fontWeight: 'bold' }}>溯源完成</div>
                 <div style={{ fontSize: '12px', color: '#666' }}>
-                  发现DRDoS攻击模式，放大倍数1200:1
-                </div>
-              </Timeline.Item>
-              <Timeline.Item color="red">
-                <div style={{ fontWeight: 'bold' }}>真实源定位</div>
-                <div style={{ fontSize: '12px', color: '#666' }}>
-                  通过多跳分析定位真实攻击源
+                  {discoveredNodes.size >= 5 ? '✓ 攻击路径已完整重构' : '等待溯源完成...'}
                 </div>
               </Timeline.Item>
             </Timeline>
@@ -382,74 +591,79 @@ const AttackTraceback: React.FC = () => {
         </Col>
       </Row>
 
-      {/* 统计信息 */}
+      {/* 攻击路径分析和诱饵管理 */}
       <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="发现攻击路径"
-              value={attackPath.edges.length}
-              suffix="条"
-              prefix={<ShareAltOutlined style={{ color: '#1890ff' }} />}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="活跃诱饵系统"
-              value={honeypots.filter(h => h.status === 'active').length}
-              suffix={`/ ${honeypots.length}`}
-              prefix={<SecurityScanOutlined style={{ color: '#52c41a' }} />}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="平均驻留时间"
-              value={8.3}
-              suffix="分钟"
-              precision={1}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="溯源成功率"
-              value={95.8}
-              suffix="%"
-              precision={1}
-              valueStyle={{ color: '#3f8600' }}
-            />
-          </Card>
-        </Col>
-      </Row>
+        <Col span={24}>
+          <Card title="攻击溯源分析" size="small">
+            {/* 统计信息 */}
+            <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="发现攻击路径"
+                    value={attackPath.edges.length}
+                    suffix="条"
+                    prefix={<ShareAltOutlined style={{ color: '#1890ff' }} />}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="活跃诱饵系统"
+                    value={honeypots.filter(h => h.status === 'active').length}
+                    suffix={`/ ${honeypots.length}`}
+                    prefix={<SecurityScanOutlined style={{ color: '#52c41a' }} />}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="平均驻留时间"
+                    value={8.3}
+                    suffix="分钟"
+                    precision={1}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="溯源成功率"
+                    value={95.8}
+                    suffix="%"
+                    precision={1}
+                    valueStyle={{ color: '#3f8600' }}
+                  />
+                </Card>
+              </Col>
+            </Row>
 
-      {/* 攻击路径详情和诱饵管理 */}
-      <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
-        <Col span={12}>
-          <Card title="攻击路径节点" size="small">
-            <Table
-              columns={pathColumns}
-              dataSource={attackPath.nodes}
-              rowKey="id"
-              pagination={false}
-              size="small"
-            />
-          </Card>
-        </Col>
-        <Col span={12}>
-          <Card title="诱饵系统管理" size="small">
-            <Table
-              columns={honeypotColumns}
-              dataSource={honeypots}
-              rowKey="id"
-              pagination={false}
-              size="small"
-              scroll={{ x: 600 }}
-            />
+            {/* 攻击路径节点和诱饵系统表格 */}
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>攻击路径节点</div>
+                <Table
+                  columns={pathColumns}
+                  dataSource={attackPath.nodes}
+                  rowKey="id"
+                  pagination={false}
+                  size="small"
+                />
+              </Col>
+              <Col span={12}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>诱饵系统管理</div>
+                <Table
+                  columns={honeypotColumns}
+                  dataSource={honeypots}
+                  rowKey="id"
+                  pagination={false}
+                  size="small"
+                  scroll={{ x: 600 }}
+                />
+              </Col>
+            </Row>
           </Card>
         </Col>
       </Row>

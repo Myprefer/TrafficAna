@@ -42,7 +42,7 @@
   "data": {
     "throughput": 7.44,
     "bandwidth": 10,
-    "cpuUsage": 2318.5,
+    "cpuUsage": 88.5,
     "engineLoad": 85.2,
     "legalTrafficRate": 92.0,
     "falsePositiveRate": 0.81,
@@ -885,7 +885,7 @@
   "topic": "metrics",
   "data": {
     "throughput": 7.44,
-    "cpuUsage": 2318.5
+    "cpuUsage": 88.5
   },
   "timestamp": "2025-10-01T12:00:00Z"
 }

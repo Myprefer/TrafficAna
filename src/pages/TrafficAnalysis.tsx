@@ -263,54 +263,64 @@ const TrafficAnalysis: React.FC = () => {
     <div>
       {/* 统计卡片 */}
       <Row gutter={[24, 24]}>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="总流量数"
-              value={trafficData.length}
-              prefix={<PlayCircleOutlined style={{ color: '#1890ff' }} />}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="恶意流量"
-              value={maliciousCount}
-              suffix={`/ ${trafficData.length}`}
-              valueStyle={{ color: '#ff4d4f' }}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="总字节数"
-              value={totalBytes}
-              formatter={(value) => `${((value as number) / 1024 / 1024).toFixed(2)} MB`}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="总包数量"
-              value={totalPackets}
-            />
+        <Col span={24}>
+          <Card title="流量统计概览" size="small">
+            <Row gutter={[16, 16]}>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="总流量数"
+                    value={trafficData.length}
+                    prefix={<PlayCircleOutlined style={{ color: '#1890ff' }} />}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="恶意流量"
+                    value={maliciousCount}
+                    suffix={`/ ${trafficData.length}`}
+                    valueStyle={{ color: '#ff4d4f' }}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="总字节数"
+                    value={totalBytes}
+                    formatter={(value) => `${((value as number) / 1024 / 1024).toFixed(2)} MB`}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="总包数量"
+                    value={totalPackets}
+                  />
+                </Card>
+              </Col>
+            </Row>
           </Card>
         </Col>
       </Row>
 
-      {/* 图表 */}
+      {/* 流量监控与分析 */}
       <Row gutter={[24, 24]} style={{ marginTop: 24 }}>
-        <Col span={16}>
-          <Card title="实时流量监控" size="small">
-            <ReactECharts option={realTimeOption} style={{ height: '300px' }} />
-          </Card>
-        </Col>
-        <Col span={8}>
-          <Card title="协议分布" size="small">
-            <ReactECharts option={protocolOption} style={{ height: '300px' }} />
+        <Col span={24}>
+          <Card title="流量监控与协议分析" size="small">
+            <Row gutter={[16, 16]}>
+              <Col span={16}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>实时流量监控</div>
+                <ReactECharts option={realTimeOption} style={{ height: '300px' }} />
+              </Col>
+              <Col span={8}>
+                <div style={{ marginBottom: 8, fontWeight: 'bold', fontSize: '14px' }}>协议分布</div>
+                <ReactECharts option={protocolOption} style={{ height: '300px' }} />
+              </Col>
+            </Row>
           </Card>
         </Col>
       </Row>

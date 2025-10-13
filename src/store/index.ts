@@ -64,7 +64,7 @@ export const useSystemStore = create<SystemStore>((set) => ({
   metrics: {
     throughput: 7.44,
     bandwidth: 10,
-    cpuUsage: 2318,
+    cpuUsage: 88,
     engineLoad: 85,
     legalTrafficRate: 92,
     falsePositiveRate: 0.81,

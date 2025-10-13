@@ -297,44 +297,50 @@ const Configuration: React.FC = () => {
     <div>
       {/* 系统性能统计 */}
       <Row gutter={[24, 24]}>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="在线模型数"
-              value={models.filter(m => m.status === 'online').length}
-              suffix={`/ ${models.length}`}
-              prefix={<CloudServerOutlined style={{ color: '#52c41a' }} />}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="活跃策略数"
-              value={strategies.filter(s => s.isActive).length}
-              suffix={`/ ${strategies.length}`}
-              prefix={<SettingOutlined style={{ color: '#1890ff' }} />}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="平均准确率"
-              value={models.reduce((sum, m) => sum + m.accuracy, 0) / models.length || 0}
-              suffix="%"
-              precision={1}
-            />
-          </Card>
-        </Col>
-        <Col span={6}>
-          <Card>
-            <Statistic
-              title="策略成功率"
-              value={strategies.reduce((sum, s) => sum + s.successRate, 0) / strategies.length || 0}
-              suffix="%"
-              precision={1}
-            />
+        <Col span={24}>
+          <Card title="系统性能统计概览" size="small">
+            <Row gutter={[16, 16]}>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="在线模型数"
+                    value={models.filter(m => m.status === 'online').length}
+                    suffix={`/ ${models.length}`}
+                    prefix={<CloudServerOutlined style={{ color: '#52c41a' }} />}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="活跃策略数"
+                    value={strategies.filter(s => s.isActive).length}
+                    suffix={`/ ${strategies.length}`}
+                    prefix={<SettingOutlined style={{ color: '#1890ff' }} />}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="平均准确率"
+                    value={models.reduce((sum, m) => sum + m.accuracy, 0) / models.length || 0}
+                    suffix="%"
+                    precision={1}
+                  />
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card size="small" style={{ textAlign: 'center' }}>
+                  <Statistic
+                    title="策略成功率"
+                    value={strategies.reduce((sum, s) => sum + s.successRate, 0) / strategies.length || 0}
+                    suffix="%"
+                    precision={1}
+                  />
+                </Card>
+              </Col>
+            </Row>
           </Card>
         </Col>
       </Row>
