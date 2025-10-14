@@ -1,7 +1,8 @@
-import { EyeOutlined, FilterOutlined, PlayCircleOutlined } from '@ant-design/icons';
-import { Button, Card, Col, Input, Progress, Row, Select, Space, Statistic, Table, Tag } from 'antd';
+import { CheckCircleOutlined, CloseCircleOutlined, EyeOutlined, FilterOutlined, PlayCircleOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Badge, Button, Card, Col, Input, Progress, Row, Select, Space, Statistic, Table, Tag, message } from 'antd';
 import ReactECharts from 'echarts-for-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { trafficMonitor } from '../services/trafficMonitor';
 import { useSystemStore } from '../store';
 import type { TrafficData } from '../types';
 import { formatDate } from '../utils';
@@ -18,46 +19,66 @@ const TrafficAnalysis: React.FC = () => {
     destinationIp: '',
     isMalicious: '',
   });
+  const [isConnected, setIsConnected] = useState(false);
+  const [isCapturing, setIsCapturing] = useState(false);
+  const [realtimeTrafficRate, setRealtimeTrafficRate] = useState<number[]>([]);
+  const unsubscribeRef = useRef<(() => void) | null>(null);
 
-  // 模拟实时数据流
+  // 连接到真实流量监控服务
   useEffect(() => {
-    const generateTrafficData = (): TrafficData => {
-      const protocols = ['TCP', 'UDP', 'HTTP', 'HTTPS', 'DNS', 'FTP'];
-      const sourceIps = [
-        '192.168.1.100', '10.0.0.50', '172.16.0.20', 
-        '203.195.147.89', '185.220.101.23', '45.148.10.78'
-      ];
-      const destinationIps = [
-        '192.168.1.10', '192.168.1.20', '10.0.0.100', 
-        '172.16.0.10', '203.195.147.10'
-      ];
-      const ports = [80, 443, 22, 21, 53, 25, 110, 993, 995];
-
-      const isMalicious = Math.random() < 0.15; // 15%的恶意流量
-      
-      return {
-        timestamp: new Date(),
-        sourceIp: sourceIps[Math.floor(Math.random() * sourceIps.length)],
-        destinationIp: destinationIps[Math.floor(Math.random() * destinationIps.length)],
-        protocol: protocols[Math.floor(Math.random() * protocols.length)],
-        port: ports[Math.floor(Math.random() * ports.length)],
-        bytesTransferred: Math.floor(Math.random() * 10000) + 100,
-        packetsCount: Math.floor(Math.random() * 100) + 1,
-        isMalicious,
-        confidence: isMalicious ? Math.random() * 0.4 + 0.6 : Math.random() * 0.3 + 0.1,
-      };
+    // 尝试连接WebSocket
+    trafficMonitor.connect();
+    
+    // 订阅流量数据更新
+    const unsubscribe = trafficMonitor.subscribe((newData: TrafficData[]) => {
+      if (newData.length > 0) {
+        setIsConnected(true);
+        
+        // 添加新数据到store
+        newData.forEach(data => addTrafficData(data));
+        
+        // 更新实时流量速率
+        const totalBytes = newData.reduce((sum, d) => sum + d.bytesTransferred, 0);
+        const rateKBps = totalBytes / 1024;
+        
+        setRealtimeTrafficRate(prev => {
+          const newRates = [...prev, rateKBps];
+          return newRates.slice(-60); // 保留最近60秒
+        });
+      }
+    });
+    
+    unsubscribeRef.current = unsubscribe;
+    
+    // 加载历史数据
+    const loadHistory = async () => {
+      try {
+        const history = await trafficMonitor.getHistory(100);
+        if (history.length > 0) {
+          setTrafficData(history);
+          setIsConnected(true);
+          setIsCapturing(true);
+          message.success('已连接到流量监控服务');
+        } else {
+          // 如果没有真实数据，显示提示
+          message.warning('流量监控服务已连接，但暂无数据。请确保后端服务正在运行。');
+        }
+      } catch (error) {
+        console.error('Failed to load history:', error);
+        setIsConnected(false);
+        message.error('无法连接到流量监控服务，请确保后端服务已启动');
+      }
     };
-
-    // 初始化数据
-    const initialData = Array.from({ length: 100 }, generateTrafficData);
-    setTrafficData(initialData);
-
-    // 每2秒添加新数据
-    const interval = setInterval(() => {
-      addTrafficData(generateTrafficData());
-    }, 2000);
-
-    return () => clearInterval(interval);
+    
+    loadHistory();
+    
+    // 清理函数
+    return () => {
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+      }
+      trafficMonitor.disconnect();
+    };
   }, [setTrafficData, addTrafficData]);
 
   // 应用过滤器
@@ -96,16 +117,20 @@ const TrafficAnalysis: React.FC = () => {
       trigger: 'axis',
       formatter: (params: any) => {
         const data = params[0];
-        return `时间: ${data.name}<br/>流量: ${data.value} KB/s`;
+        return `时间: ${data.name}<br/>流量: ${data.value.toFixed(2)} KB/s`;
       },
     },
     xAxis: {
       type: 'category',
       data: Array.from({ length: 60 }, (_, i) => {
-        const time = new Date(Date.now() - (59 - i) * 1000);
-        return time.getSeconds();
+        const time = new Date(Date.now() - (59 - i) * 2000); // 每2秒一个数据点
+        return `${time.getHours()}:${String(time.getMinutes()).padStart(2, '0')}:${String(time.getSeconds()).padStart(2, '0')}`;
       }),
-      name: '时间 (秒)',
+      name: '时间',
+      axisLabel: {
+        rotate: 45,
+        interval: 9, // 每10个点显示一个标签
+      },
     },
     yAxis: {
       type: 'value',
@@ -113,7 +138,9 @@ const TrafficAnalysis: React.FC = () => {
     },
     series: [
       {
-        data: Array.from({ length: 60 }, () => Math.random() * 1000 + 200),
+        data: realtimeTrafficRate.length > 0 
+          ? realtimeTrafficRate 
+          : Array.from({ length: 60 }, () => 0),
         type: 'line',
         smooth: true,
         itemStyle: { color: '#1890ff' },
@@ -259,10 +286,92 @@ const TrafficAnalysis: React.FC = () => {
     });
   };
 
+  // 重新连接服务
+  const handleReconnect = async () => {
+    message.loading('正在连接流量监控服务...', 0);
+    
+    trafficMonitor.disconnect();
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
+    trafficMonitor.connect();
+    
+    try {
+      const history = await trafficMonitor.getHistory(100);
+      if (history.length > 0) {
+        setTrafficData(history);
+        setIsConnected(true);
+        setIsCapturing(true);
+        message.destroy();
+        message.success('已成功连接到流量监控服务');
+      } else {
+        message.destroy();
+        message.warning('已连接，但暂无流量数据');
+        setIsConnected(true);
+      }
+    } catch (error) {
+      message.destroy();
+      message.error('连接失败，请检查后端服务是否运行');
+      setIsConnected(false);
+    }
+  };
+
+  // 开始/停止捕获
+  const toggleCapture = async () => {
+    try {
+      if (isCapturing) {
+        await trafficMonitor.stopCapture();
+        setIsCapturing(false);
+        message.success('流量捕获已停止');
+      } else {
+        await trafficMonitor.startCapture();
+        setIsCapturing(true);
+        message.success('流量捕获已开始');
+      }
+    } catch (error) {
+      message.error('操作失败');
+    }
+  };
+
   return (
     <div>
-      {/* 统计卡片 */}
+      {/* 连接状态提示 */}
       <Row gutter={[24, 24]}>
+        <Col span={24}>
+          <Card size="small">
+            <Space>
+              <Badge 
+                status={isConnected ? 'success' : 'error'} 
+                text={isConnected ? '流量监控服务已连接' : '未连接到流量监控服务'} 
+              />
+              <Button 
+                type="link" 
+                size="small"
+                icon={<ReloadOutlined />}
+                onClick={handleReconnect}
+              >
+                重新连接
+              </Button>
+              <Button
+                type={isCapturing ? 'default' : 'primary'}
+                size="small"
+                icon={isCapturing ? <CloseCircleOutlined /> : <CheckCircleOutlined />}
+                onClick={toggleCapture}
+                disabled={!isConnected}
+              >
+                {isCapturing ? '停止捕获' : '开始捕获'}
+              </Button>
+              {!isConnected && (
+                <span style={{ color: '#ff4d4f', fontSize: '12px' }}>
+                  请确保后端服务已启动: cd server && npm install && npm start
+                </span>
+              )}
+            </Space>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* 统计卡片 */}
+      <Row gutter={[24, 24]} style={{ marginTop: 16 }}>
         <Col span={24}>
           <Card title="流量统计概览" size="small">
             <Row gutter={[16, 16]}>
